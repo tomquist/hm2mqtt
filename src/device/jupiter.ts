@@ -851,7 +851,7 @@ function registerRuntimeInfoMessage(message: BuildMessageFn) {
       }),
     );
 
-    // Configure the external meter type (cd=18,meter=...,mac=...).
+    // Configure the external meter type (cd=16,meter=...,mac=...).
     command('meter-type', {
       handler: ({ message, publishCallback, updateDeviceState }) => {
         if (!isValidMeterType(message)) {

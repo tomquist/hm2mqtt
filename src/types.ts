@@ -1080,7 +1080,7 @@ export interface JupiterDeviceData extends BaseDeviceData {
   ctType?: ReportedMeterType; // ct_t
   phaseType?: number; // phase_t
   rechargeMode?: JupiterRechargeMode; // dchrg
-  meterType?: MeterType; // last configured via cd=18
+  meterType?: MeterType; // last configured via cd=16
   meterMac?: string; // MAC used when configuring the meter type
   wifiName?: string; // ssid
   deviceVersion?: number; // dev_n
