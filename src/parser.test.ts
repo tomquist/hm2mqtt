@@ -967,10 +967,10 @@ describe('MQTT Message Parser', () => {
     expect(result.batteries?.[0]).toHaveProperty('cellVoltages');
     expect(result.batteries?.[0]?.cellVoltages?.maxVoltage).toBe(3281);
     expect(result.batteries?.[0]?.cellVoltages?.minVoltage).toBe(3283);
-    // Low byte: 0xD0 = 208
-    expect(result.batteries?.[0]?.cellVoltages?.maxVoltageCell).toBe(208);
     // High byte: 0x0C = 12
-    expect(result.batteries?.[0]?.cellVoltages?.minVoltageCell).toBe(12);
+    expect(result.batteries?.[0]?.cellVoltages?.maxVoltageCell).toBe(12);
+    // Low byte: 0xD0 = 208
+    expect(result.batteries?.[0]?.cellVoltages?.minVoltageCell).toBe(208);
     // Drift (difference) between highest and lowest cell voltage
     expect(result.batteries?.[0]?.cellVoltages?.voltageDiff).toBe(2);
 
@@ -978,28 +978,28 @@ describe('MQTT Message Parser', () => {
     expect(result.batteries?.[1]).toHaveProperty('cellVoltages');
     expect(result.batteries?.[1]?.cellVoltages?.maxVoltage).toBe(3283);
     expect(result.batteries?.[1]?.cellVoltages?.minVoltage).toBe(3283);
-    // Low byte: 0xD3 = 211
-    expect(result.batteries?.[1]?.cellVoltages?.maxVoltageCell).toBe(211);
     // High byte: 0x0C = 12
-    expect(result.batteries?.[1]?.cellVoltages?.minVoltageCell).toBe(12);
+    expect(result.batteries?.[1]?.cellVoltages?.maxVoltageCell).toBe(12);
+    // Low byte: 0xD3 = 211
+    expect(result.batteries?.[1]?.cellVoltages?.minVoltageCell).toBe(211);
 
     // Battery 2 (external 2): vol6=3280 (0x0CD0), vol7=3284, vol8=3283
     expect(result.batteries?.[2]).toHaveProperty('cellVoltages');
     expect(result.batteries?.[2]?.cellVoltages?.maxVoltage).toBe(3284);
     expect(result.batteries?.[2]?.cellVoltages?.minVoltage).toBe(3283);
-    // Low byte: 0xD0 = 208
-    expect(result.batteries?.[2]?.cellVoltages?.maxVoltageCell).toBe(208);
     // High byte: 0x0C = 12
-    expect(result.batteries?.[2]?.cellVoltages?.minVoltageCell).toBe(12);
+    expect(result.batteries?.[2]?.cellVoltages?.maxVoltageCell).toBe(12);
+    // Low byte: 0xD0 = 208
+    expect(result.batteries?.[2]?.cellVoltages?.minVoltageCell).toBe(208);
 
     // Battery 3 (external 3): vol9=3284 (0x0CD4), vol10=3282, vol11=3286
     expect(result.batteries?.[3]).toHaveProperty('cellVoltages');
     expect(result.batteries?.[3]?.cellVoltages?.maxVoltage).toBe(3282);
     expect(result.batteries?.[3]?.cellVoltages?.minVoltage).toBe(3286);
-    // Low byte: 0xD4 = 212
-    expect(result.batteries?.[3]?.cellVoltages?.maxVoltageCell).toBe(212);
     // High byte: 0x0C = 12
-    expect(result.batteries?.[3]?.cellVoltages?.minVoltageCell).toBe(12);
+    expect(result.batteries?.[3]?.cellVoltages?.maxVoltageCell).toBe(12);
+    // Low byte: 0xD4 = 212
+    expect(result.batteries?.[3]?.cellVoltages?.minVoltageCell).toBe(212);
 
     // Cell temperatures (b_temp0-b_temp3)
     expect(result.cells).toHaveProperty('temperatures');
@@ -1089,13 +1089,13 @@ describe('MQTT Message Parser', () => {
     // 4-field block, which would decode voltages as cell numbers (e.g. 248).
     const expected = [
       // vol0=1039 (0x040F), vol1=3353, vol2=3326
-      { maxVoltageCell: 15, minVoltageCell: 4, maxVoltage: 3353, minVoltage: 3326, diff: 27 },
+      { maxVoltageCell: 4, minVoltageCell: 15, maxVoltage: 3353, minVoltage: 3326, diff: 27 },
       // vol3=1 (0x0001), vol4=3320, vol5=3319
-      { maxVoltageCell: 1, minVoltageCell: 0, maxVoltage: 3320, minVoltage: 3319, diff: 1 },
+      { maxVoltageCell: 0, minVoltageCell: 1, maxVoltage: 3320, minVoltage: 3319, diff: 1 },
       // vol6=2063 (0x080F), vol7=3362, vol8=3328
-      { maxVoltageCell: 15, minVoltageCell: 8, maxVoltage: 3362, minVoltage: 3328, diff: 34 },
+      { maxVoltageCell: 8, minVoltageCell: 15, maxVoltage: 3362, minVoltage: 3328, diff: 34 },
       // vol9=774 (0x0306), vol10=3338, vol11=3327
-      { maxVoltageCell: 6, minVoltageCell: 3, maxVoltage: 3338, minVoltage: 3327, diff: 11 },
+      { maxVoltageCell: 3, minVoltageCell: 6, maxVoltage: 3338, minVoltage: 3327, diff: 11 },
     ];
 
     expected.forEach((values, index) => {
@@ -1106,6 +1106,29 @@ describe('MQTT Message Parser', () => {
       expect(cellVoltages?.minVoltage).toBe(values.minVoltage);
       expect(cellVoltages?.voltageDiff).toBe(values.diff);
     });
+  });
+
+  test('should parse Jupiter BMS cell numbers in the byte order of the firmware', () => {
+    // Reports of the Jupiter C Plus firmware (EMS 142, BMS 37) run in marsemu
+    // with one cell set to the lowest and one to the highest voltage, see
+    // https://github.com/tomquist/hm2mqtt/discussions/253
+    const reports = [
+      { vol: [10, 3399, 1754], lowest: 10, highest: 0 },
+      { vol: [2560, 3349, 3250], lowest: 0, highest: 10 },
+      { vol: [1295, 3349, 3250], lowest: 15, highest: 5 },
+      { vol: [3845, 3349, 3250], lowest: 5, highest: 15 },
+    ];
+
+    for (const { vol, lowest, highest } of reports) {
+      const message = `bms:c_vol=584,soc=50,b_vol=5278,b_cur=0,b_num=1,vol0=${vol[0]},vol1=${vol[1]},vol2=${vol[2]},b_temp0=25`;
+      const result = parseMessage(message, 'JPLS-8H', 'jupiter123')['bms'] as JupiterBMSInfo;
+      const cellVoltages = result.batteries?.[0]?.cellVoltages;
+
+      expect(cellVoltages?.minVoltageCell).toBe(lowest);
+      expect(cellVoltages?.maxVoltageCell).toBe(highest);
+      expect(cellVoltages?.maxVoltage).toBe(vol[1]);
+      expect(cellVoltages?.minVoltage).toBe(vol[2]);
+    }
   });
 
   test('should parse Jupiter BMS cell voltages with one external battery pack', () => {
@@ -1125,15 +1148,15 @@ describe('MQTT Message Parser', () => {
     expect(result.bms).toHaveProperty('bmsNumber', 2);
 
     // Internal battery: vol0=526 (0x020E), vol1=3241, vol2=3237
-    expect(result.batteries?.[0]?.cellVoltages?.maxVoltageCell).toBe(14);
-    expect(result.batteries?.[0]?.cellVoltages?.minVoltageCell).toBe(2);
+    expect(result.batteries?.[0]?.cellVoltages?.maxVoltageCell).toBe(2);
+    expect(result.batteries?.[0]?.cellVoltages?.minVoltageCell).toBe(14);
     expect(result.batteries?.[0]?.cellVoltages?.maxVoltage).toBe(3241);
     expect(result.batteries?.[0]?.cellVoltages?.minVoltage).toBe(3237);
     expect(result.batteries?.[0]?.cellVoltages?.voltageDiff).toBe(4);
 
     // External battery 1: vol3=256 (0x0100), vol4=3390, vol5=3386
-    expect(result.batteries?.[1]?.cellVoltages?.maxVoltageCell).toBe(0);
-    expect(result.batteries?.[1]?.cellVoltages?.minVoltageCell).toBe(1);
+    expect(result.batteries?.[1]?.cellVoltages?.maxVoltageCell).toBe(1);
+    expect(result.batteries?.[1]?.cellVoltages?.minVoltageCell).toBe(0);
     expect(result.batteries?.[1]?.cellVoltages?.maxVoltage).toBe(3390);
     expect(result.batteries?.[1]?.cellVoltages?.minVoltage).toBe(3386);
     expect(result.batteries?.[1]?.cellVoltages?.voltageDiff).toBe(4);
