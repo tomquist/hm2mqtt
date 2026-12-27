@@ -1193,9 +1193,9 @@ export interface JupiterBMSInfo extends BaseDeviceData {
   batteries?: {
     cellVoltages?: {
       minVoltage?: number; // vol_[x*i+2]
-      minVoltageCell?: number; // vol_[x*i], high byte
+      minVoltageCell?: number; // vol_[x*i], low byte
       maxVoltage?: number; // vol_[x*i+1]
-      maxVoltageCell?: number; // vol_[x*i], low byte
+      maxVoltageCell?: number; // vol_[x*i], high byte
       voltageDiff?: number; // maxVoltage - minVoltage (drift)
     };
   }[];

@@ -1,6 +1,9 @@
 # Changelog
 ## [Next]
 
+### Fixed
+
+- Jupiter: *Cell With Highest Voltage* and *Cell With Lowest Voltage* were swapped and now show the right cell. Automations using them may need updating (see discussion #253)
 
 ## [1.11.1] - 2026-11-23
 

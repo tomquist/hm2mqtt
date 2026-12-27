@@ -1230,15 +1230,12 @@ function registerJupiterBMSInfoMessage(message: BuildMessageFn) {
     },
     ({ field, advertise }) => {
       // `volX` fields are actually not what they look like. `vol0` encodes two
-      // cell numbers from the internal battery - high byte for the cell with
-      // the maximum voltage, and low byte for the cell with the minimum
-      // voltage. `vol1` and `vol2` provide maximum and minimum voltage,
-      // respectively. This was verified by Marstek support. However, we don't
-      // know which one of those cell numbers corresponds to the maximum voltage
-      // and which one corresponds to the minimum voltage. Marstek's reply to
-      // this question is still pending. For now, based on the observations, we
-      // assume that high byte encodes the cell with the minimum voltage and low
-      // byte encodes the cell with the maximum voltage.
+      // cell numbers from the internal battery (counted from 0) - high byte for
+      // the cell with the maximum voltage, and low byte for the cell with the
+      // minimum voltage. `vol1` and `vol2` provide maximum and minimum voltage,
+      // respectively. The byte order was confirmed by running the Jupiter C Plus
+      // firmware (EMS 142/BMS 37, 143/38 and 144/39) in marsemu with known cell
+      // voltages.
       //
       // In addition to that, Marstek Jupiter C Plus can have up to 3 extra
       // batteries attached, and the remaining `volX` fields provide the same
@@ -1249,19 +1246,19 @@ function registerJupiterBMSInfoMessage(message: BuildMessageFn) {
       // This was confirmed by a dump from a device with four battery packs
       // (`b_num=4`), where each 3-field block decodes into plausible values,
       // while a 4-field block does not (it yields cell numbers such as 248,
-      // which is way out of range for a 16-cell pack):
+      // which is way out of range for a 16-cell pack). Cells are max/min:
       //
-      //   vol0=1039 (cells 15/4)   vol1=3353   vol2=3326
-      //   vol3=1    (cells 1/0)    vol4=3320   vol5=3319
-      //   vol6=2063 (cells 15/8)   vol7=3362   vol8=3328
-      //   vol9=774  (cells 6/3)    vol10=3338  vol11=3327
+      //   vol0=1039 (cells 4/15)   vol1=3353   vol2=3326
+      //   vol3=1    (cells 0/1)    vol4=3320   vol5=3319
+      //   vol6=2063 (cells 8/15)   vol7=3362   vol8=3328
+      //   vol9=774  (cells 3/6)    vol10=3338  vol11=3327
       //   vol12=vol13=vol14=vol15=0
       //
       // A dump from a device with one external pack (`b_num=2`) rules out a
       // block size of four outright, as it only populates six fields:
       //
-      //   vol0=526 (cells 14/2)    vol1=3241   vol2=3237
-      //   vol3=256 (cells 0/1)     vol4=3390   vol5=3386
+      //   vol0=526 (cells 2/14)    vol1=3241   vol2=3237
+      //   vol3=256 (cells 1/0)     vol4=3390   vol5=3386
       //   vol6..vol15=0
       //
       // See: https://github.com/tomquist/hm2mqtt/discussions/253
@@ -1275,11 +1272,11 @@ function registerJupiterBMSInfoMessage(message: BuildMessageFn) {
         const volNumberKey = `vol${baseIndex}`;
         const pathPrefix: KeyPath<JupiterBMSInfo> = ['batteries', batteryIndex, 'cellVoltages'];
 
-        // Cell with the highest voltage (low byte of volX)
+        // Cell with the highest voltage (high byte of volX)
         field({
           key: volNumberKey,
           path: [...pathPrefix, 'maxVoltageCell'],
-          transform: lowByte(),
+          transform: highByte(),
         });
         advertise(
           [...pathPrefix, 'maxVoltageCell'],
@@ -1290,11 +1287,11 @@ function registerJupiterBMSInfoMessage(message: BuildMessageFn) {
           }),
         );
 
-        // Cell with the lowest voltage (high byte of volX)
+        // Cell with the lowest voltage (low byte of volX)
         field({
           key: volNumberKey,
           path: [...pathPrefix, 'minVoltageCell'],
-          transform: highByte(),
+          transform: lowByte(),
         });
         advertise(
           [...pathPrefix, 'minVoltageCell'],
