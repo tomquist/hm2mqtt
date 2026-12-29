@@ -1,6 +1,10 @@
 # Changelog
 ## [Next]
 
+### Added
+
+- Optional communication diagnostics in Home Assistant show device messages and response timeouts without additional device polling.
+
 ### Fixed
 
 - Jupiter: *Cell With Highest Voltage* and *Cell With Lowest Voltage* were swapped and now show the right cell. Automations using them may need updating (see discussion #253, PR #506)
