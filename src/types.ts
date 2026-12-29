@@ -1081,7 +1081,7 @@ export interface JupiterDeviceData extends BaseDeviceData {
   ctType?: ReportedMeterType; // ct_t
   phaseType?: number; // phase_t
   rechargeMode?: JupiterRechargeMode; // dchrg
-  meterType?: MeterType; // last configured via cd=18
+  meterType?: MeterType; // last configured via cd=16
   meterMac?: string; // MAC used when configuring the meter type
   wifiName?: string; // ssid
   deviceVersion?: number; // dev_n
@@ -1194,9 +1194,9 @@ export interface JupiterBMSInfo extends BaseDeviceData {
   batteries?: {
     cellVoltages?: {
       minVoltage?: number; // vol_[x*i+2]
-      minVoltageCell?: number; // vol_[x*i], high byte
+      minVoltageCell?: number; // vol_[x*i], low byte
       maxVoltage?: number; // vol_[x*i+1]
-      maxVoltageCell?: number; // vol_[x*i], low byte
+      maxVoltageCell?: number; // vol_[x*i], high byte
       voltageDiff?: number; // maxVoltage - minVoltage (drift)
     };
   }[];
